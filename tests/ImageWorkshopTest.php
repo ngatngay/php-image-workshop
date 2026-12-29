@@ -22,9 +22,9 @@ class ImageWorkshopTest extends TestCase
     // Properties
     // ===================================================================================
 
-    const IMAGE_SAMPLE_PATH = '/Resources/images/sample1.jpg';
-    const FONT_SAMPLE_PATH  = '/Resources/fonts/arial.ttf';
-    const WEB_PATH          = 'http://localhost:8000';
+    public const IMAGE_SAMPLE_PATH = '/Resources/images/sample1.jpg';
+    public const FONT_SAMPLE_PATH  = '/Resources/fonts/arial.ttf';
+    public const WEB_PATH          = 'http://localhost:8000';
 
     // Tests
     // ===================================================================================
@@ -50,12 +50,10 @@ class ImageWorkshopTest extends TestCase
 
         // test 3
 
-        if (version_compare(PHP_VERSION, '5.4', '>=')) {
-            $layer = ImageWorkshop::initFromPath(static::WEB_PATH.'/sample1.jpg');
+        $layer = ImageWorkshop::initFromPath(static::WEB_PATH.'/sample1.jpg');
 
-            $this->assertTrue(is_object($layer) === true, 'Expect $layer to be an object');
-            $this->assertTrue(get_class($layer) === 'PHPImageWorkshop\Core\ImageWorkshopLayer', 'Expect $layer to be an ImageWorkshopLayer object');
-        }
+        $this->assertTrue(is_object($layer) === true, 'Expect $layer to be an object');
+        $this->assertTrue(get_class($layer) === 'PHPImageWorkshop\Core\ImageWorkshopLayer', 'Expect $layer to be an ImageWorkshopLayer object');
 
         // test 4
 

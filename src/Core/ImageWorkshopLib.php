@@ -131,10 +131,10 @@ class ImageWorkshopLib
         imagettftext($img, $fontSize, $fontAngle, $left, $top, $white, $fontFile, $text);
 
         // start scanning (0=> black => empty)
-        $rleft = $w4 = $width<<2;
+        $rleft = $w4 = $width << 2;
         $rright = 0;
         $rbottom = 0;
-        $rtop = $h4 = $height<<2;
+        $rtop = $h4 = $height << 2;
 
         for ($x = 0; $x < $w4; $x++) {
             for ($y = 0; $y < $h4; $y++) {
@@ -147,7 +147,6 @@ class ImageWorkshopLib
             }
         }
 
-        imagedestroy($img);
 
         return array(
             'left' => $left - $rleft,
@@ -172,7 +171,7 @@ class ImageWorkshopLib
                     $destPixel = imageColorsForIndex($destImg, imageColorat($destImg, $x + $destX, $y + $destY));
                     $srcImgColorat = imageColorat($srcImg, $x + $srcX, $y + $srcY);
 
-                    if ($srcImgColorat >= 0) {
+                    if ($srcImgColorat !== false) {
                         $srcPixel = imageColorsForIndex($srcImg, $srcImgColorat);
 
                         $srcAlpha = 1 - ($srcPixel['alpha'] / 127);
