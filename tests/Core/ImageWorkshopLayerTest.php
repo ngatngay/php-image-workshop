@@ -3,6 +3,8 @@
 namespace PHPImageWorkshop\Tests\Core;
 
 use PHPImageWorkshop\Core\Exception\ImageWorkshopLayerException;
+use PHPImageWorkshop\Core\ImageWorkshopLayer;
+use PHPImageWorkshop\Exif\ExifOrientations;
 use PHPImageWorkshop\ImageWorkshop as ImageWorkshop;
 use PHPUnit\Framework\TestCase;
 
@@ -21,6 +23,8 @@ class ImageWorkshopLayerTest extends TestCase
 {
     /** @var string */
     protected $workspace = null;
+
+    private int $umask;
 
     protected function setUp(): void
     {
@@ -1440,6 +1444,65 @@ class ImageWorkshopLayerTest extends TestCase
         $layer->rotate(-20);
         $this->assertTrue($layer->getWidth() <= 121 && $layer->getWidth() >= 119, 'Expect $layer to have a width around 120px');
         $this->assertTrue($layer->getHeight() <= 107 && $layer->getHeight() >= 105, 'Expect $layer to have a height around 106px');
+    }
+
+    public function testSaveAndReopenSupportedFormats(): void
+    {
+        $layer = ImageWorkshop::initVirginLayer(32, 24, 'ff0000');
+        $formats = ['jpg', 'png', 'gif'];
+
+        if (function_exists('imagewebp') && function_exists('imagecreatefromwebp')) {
+            $formats[] = 'webp';
+        }
+
+        foreach ($formats as $format) {
+            $filename = 'test.' . $format;
+            $layer->save($this->workspace, $filename);
+            $file = $this->workspace . DIRECTORY_SEPARATOR . $filename;
+
+            $this->assertFileExists($file);
+            $reopened = ImageWorkshop::initFromPath($file);
+            $this->assertSame(32, $reopened->getWidth());
+            $this->assertSame(24, $reopened->getHeight());
+            $this->assertInstanceOf(\GdImage::class, $reopened->getResult());
+        }
+    }
+
+    public function testOpacityCloneAndMerge(): void
+    {
+        $layer = ImageWorkshop::initVirginLayer(32, 24, 'ffffff');
+        $watermark = ImageWorkshop::initVirginLayer(8, 8, 'ff0000');
+        $watermark->opacity(50);
+
+        $color = imagecolorsforindex($watermark->getImage(), imagecolorat($watermark->getImage(), 0, 0));
+        $this->assertGreaterThan(0, $color['alpha']);
+        $this->assertLessThan(127, $color['alpha']);
+
+        $layer->addLayerOnTop($watermark, 2, 2, 'LT');
+        $clone = clone $layer;
+        $clone->mergeAll();
+        $clone->resizeInPixel(16, 12);
+        $clone->flip('horizontal');
+        $clone->applyFilter(IMG_FILTER_GRAYSCALE);
+
+        $this->assertSame(32, $layer->getWidth());
+        $this->assertSame(24, $layer->getHeight());
+        $this->assertCount(1, $layer->getLayers());
+        $this->assertSame(16, $clone->getWidth());
+        $this->assertSame(12, $clone->getHeight());
+        $this->assertCount(0, $clone->getLayers());
+    }
+
+    public function testFixExifOrientation(): void
+    {
+        $layer = new ImageWorkshopLayer(imagecreatetruecolor(32, 24), [
+            'Orientation' => ExifOrientations::RIGHT_TOP,
+        ]);
+
+        $layer->fixOrientation();
+
+        $this->assertSame(24, $layer->getWidth());
+        $this->assertSame(32, $layer->getHeight());
     }
 
     public function testSaveWithDirectoryAsFile()

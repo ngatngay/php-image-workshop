@@ -8,52 +8,56 @@ jobs:
         strategy:
             matrix:
                 os: [ubuntu-latest]
-                php-version: ['8.2', '8.3']
+                php-version: ['8.1', '8.2', '8.3', '8.4', '8.5']
         name: 'PHPUnit - PHP/${{ matrix.php-version }} - OS/${{ matrix.os }}'
         steps:
             - name: Checkout
-              uses: actions/checkout@v2
+              uses: actions/checkout@v4
             - name: Setup PHP
               uses: shivammathur/setup-php@v2
               with:
                   php-version: ${{ matrix.php-version }}
-                  coverage: xdebug
+                  extensions: gd, fileinfo, exif
+                  coverage: none
             - name: Get Composer Cache Directory
               id: composer-cache
-              run: echo "::set-output name=dir::$(composer config cache-files-dir)"
+              run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
             - name: Cache dependencies
-              uses: actions/cache@v2
+              uses: actions/cache@v4
               with:
                   path: ${{ steps.composer-cache.outputs.dir }}
                   key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
                   restore-keys: ${{ runner.os }}-composer-
             - name: Install Dependencies
               run: composer install --no-progress
+            - name: Check GD capabilities
+              run: php -r 'if (!gd_info()["FreeType Support"] || !gd_info()["WebP Support"]) { fwrite(STDERR, "GD requires FreeType and WebP for tests.\n"); exit(1); }'
             - name: Starting Web server
               run: php -S localhost:8000 -t fixtures/ &> /dev/null &
             - name: PHPUnit
-              run: vendor/bin/phpunit
+              run: vendor/bin/phpunit --fail-on-deprecation --fail-on-warning
 
     cs:
         runs-on: ${{ matrix.os }}
         strategy:
             matrix:
                 os: [ ubuntu-latest ]
-                php-version: [ '8.2' ]
+                php-version: [ '8.1' ]
         name: 'Coding style'
         steps:
             - name: Checkout
-              uses: actions/checkout@v2
+              uses: actions/checkout@v4
             - name: Setup PHP
               uses: shivammathur/setup-php@v2
               with:
                   php-version: ${{ matrix.php-version }}
-                  coverage: xdebug
+                  extensions: gd, fileinfo, exif
+                  coverage: none
             - name: Get Composer Cache Directory
               id: composer-cache
-              run: echo "::set-output name=dir::$(composer config cache-files-dir)"
+              run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
             - name: Cache dependencies
-              uses: actions/cache@v2
+              uses: actions/cache@v4
               with:
                   path: ${{ steps.composer-cache.outputs.dir }}
                   key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
@@ -61,28 +65,29 @@ jobs:
             - name: Install Dependencies
               run: composer install --no-progress
             - name: PHP CS Fixer
-              run: vendor/bin/php-cs-fixer fix -v --dry-run .
+              run: vendor/bin/php-cs-fixer fix -v --dry-run
 
     phpstan:
         runs-on: ${{ matrix.os }}
         strategy:
             matrix:
                 os: [ ubuntu-latest ]
-                php-version: [ '8.2', '8.3' ]
+                php-version: ['8.1', '8.2', '8.3', '8.4', '8.5']
         name: 'PHPStan - PHP/${{ matrix.php-version }} - OS/${{ matrix.os }}'
         steps:
             - name: Checkout
-              uses: actions/checkout@v2
+              uses: actions/checkout@v4
             - name: Setup PHP
               uses: shivammathur/setup-php@v2
               with:
                   php-version: ${{ matrix.php-version }}
-                  coverage: xdebug
+                  extensions: gd, fileinfo, exif
+                  coverage: none
             - name: Get Composer Cache Directory
               id: composer-cache
-              run: echo "::set-output name=dir::$(composer config cache-files-dir)"
+              run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
             - name: Cache dependencies
-              uses: actions/cache@v2
+              uses: actions/cache@v4
               with:
                   path: ${{ steps.composer-cache.outputs.dir }}
                   key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
@@ -96,7 +101,7 @@ jobs:
         name: Roave BC Check
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@master
+            - uses: actions/checkout@v4
             - name: fetch tags
               run: git fetch --depth=1 origin +refs/tags/*:refs/tags/*
             - name: Roave BC Check

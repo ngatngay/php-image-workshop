@@ -1,5 +1,6 @@
 parameters:
     level: 5
+    phpVersion: 80100
     bootstrapFiles:
         - %rootDir%/../../../vendor/autoload.php
 

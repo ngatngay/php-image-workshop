@@ -12,13 +12,13 @@ EOF;
 $finder = PhpCsFixer\Finder::create()
     ->ignoreDotFiles(false)
     ->ignoreVCSIgnored(true)
-    ->in(__DIR__)
+    ->in([__DIR__ . '/src', __DIR__ . '/tests'])
 ;
 
 return (new PhpCsFixer\Config())
+    ->setFinder($finder)
     ->setRules([
-        '@PSR2' => true,
-        'function_declaration' => ['closure_function_spacing' => 'none'],
+        '@PSR12' => true,
         'no_whitespace_in_blank_line' => true,
     ])
 ;
